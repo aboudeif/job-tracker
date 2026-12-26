@@ -1,0 +1,35 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, sans-serif; color: #1a1a1a; }
+main { padding: 16px; }
+.pad { padding: 40px; }
+header { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+header h1 { margin: 0 12px 0 0; font-size: 22px; }
+.spacer { flex: 1; }
+button { padding: 6px 12px; border: 1px solid #bbb; border-radius: 6px; background: #fff; cursor: pointer; }
+button.primary { background: #2e7d32; color: #fff; border-color: #2e7d32; }
+button:disabled { opacity: .5; cursor: default; }
+.filters { display: flex; gap: 8px; margin: 14px 0; flex-wrap: wrap; }
+.filters input:first-child { flex: 1; min-width: 240px; }
+input, select, textarea { padding: 6px 8px; border: 1px solid #bbb; border-radius: 6px; font: inherit; }
+.muted { color: #666; font-size: 13px; }
+.msg { background: #e8f5e9; padding: 8px 12px; border-radius: 6px; }
+.layout { display: flex; gap: 16px; align-items: flex-start; }
+table { border-collapse: collapse; flex: 1; font-size: 14px; }
+th, td { border-bottom: 1px solid #e0e0e0; padding: 6px 8px; text-align: left; vertical-align: top; }
+tbody tr { cursor: pointer; }
+tbody tr:hover { filter: brightness(.97); }
+tr.sel { outline: 2px solid #2e7d32; }
+tr.row-applied { background: #e6f4ea; }
+tr.row-closed { background: #fdecea; }
+tr.row-in_process { background: #e8f0fe; }
+aside { width: 420px; max-height: calc(100vh - 160px); overflow: auto;
+  border: 1px solid #ddd; border-radius: 8px; padding: 14px; position: sticky; top: 16px; }
+aside p { margin: 8px 0; font-size: 14px; word-break: break-word; }
+.statusBtns, .rowBtns { display: flex; gap: 6px; margin: 10px 0; flex-wrap: wrap; }
+.modal { position: fixed; inset: 0; background: rgba(0,0,0,.45);
+  display: flex; align-items: flex-start; justify-content: center; overflow: auto; padding: 30px; }
+.card { background: #fff; border-radius: 10px; padding: 20px; width: 640px; max-width: 96vw; }
+.card.wide { width: 860px; }
+.form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #444; }
+.form textarea { min-height: 60px; }
