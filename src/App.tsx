@@ -40,6 +40,18 @@ export default function App() {
     } else setHistory([]);
   }, [selected]);
 
+  useEffect(() => {
+    if (!editing && !imp) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setEditing(null);
+        setImp(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [editing, imp]);
+
   const total = useMemo(() => counts.reduce((a, [, n]) => a + n, 0), [counts]);
 
   async function doImport() {
@@ -92,9 +104,10 @@ export default function App() {
   return (
     <main>
       <header>
-        <h1>Job Tracker</h1>
-        <span className="muted">{total} jobs
-          {counts.map(([s, n]) => ` · ${STATUS_LABEL[s as Status] ?? s} ${n}`).join("")}</span>
+        <div>
+          <h1>Job Tracker</h1>
+          <span className="muted">{total} jobs tracked</span>
+        </div>
         <div className="spacer" />
         <button onClick={doImport}>Import Excel/CSV</button>
         <button onClick={() => doExport("xlsx")}>Export Excel</button>
@@ -103,52 +116,81 @@ export default function App() {
         <button className="primary" onClick={() => setEditing(emptyJob())}>+ Add job</button>
       </header>
 
-      <section className="filters">
-        <input placeholder="Search title, company, stack, location…" value={query}
+      <section className="filters" aria-label="Job filters">
+        <input aria-label="Search jobs" placeholder="Search title, company, stack, location…" value={query}
           onChange={(e) => setQuery(e.target.value)} />
-        <select value={status} onChange={(e) => setStatus(e.target.value)}>
+        <select aria-label="Filter by status" value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="">All statuses</option>
           {(Object.keys(STATUS_LABEL) as Status[]).map((s) =>
             <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
         </select>
-        <input type="number" placeholder="Min score" value={minScore}
-          onChange={(e) => setMinScore(e.target.value)} style={{ width: 100 }} />
-        <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
+        <input aria-label="Minimum suitability score" type="number" min="0" max="100"
+          placeholder="Min score" value={minScore}
+          onChange={(e) => setMinScore(e.target.value)} style={{ width: 112 }} />
+        <select aria-label="Sort jobs" value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
           <option value="score">Sort: score</option>
           <option value="date_found">Sort: date found</option>
           <option value="deadline">Sort: deadline</option>
           <option value="company">Sort: company</option>
           <option value="updated_at">Sort: updated</option>
         </select>
-        <button onClick={() => setDesc(!desc)}>{desc ? "↓ Desc" : "↑ Asc"}</button>
-        <span className="muted">{jobs.length} shown</span>
+        <button aria-label={desc ? "Sort descending" : "Sort ascending"}
+          onClick={() => setDesc(!desc)}>{desc ? "↓ Desc" : "↑ Asc"}</button>
+        <span className="muted" aria-live="polite">{jobs.length} shown</span>
       </section>
 
-      {msg && <p className="msg">{msg} <button onClick={() => setMsg("")}>×</button></p>}
+      <nav className="statusSummary" aria-label="Jobs by status">
+        <span><strong>{total}</strong> Total</span>
+        {counts.map(([s, n]) => (
+          <span key={s}><strong>{n}</strong> {STATUS_LABEL[s as Status] ?? s}</span>
+        ))}
+      </nav>
+
+      {msg && <p className="msg" role="status">{msg}
+        <button aria-label="Dismiss notification" onClick={() => setMsg("")}>×</button></p>}
 
       <div className="layout">
-        <table>
-          <thead><tr>
-            <th>Score</th><th>Job title</th><th>Company</th><th>Location</th>
-            <th>Status</th><th>Deadline</th><th>Applied</th>
-          </tr></thead>
-          <tbody>
-            {jobs.map((j) => (
-              <tr key={j.id} className={`row-${j.status} ${selected?.id === j.id ? "sel" : ""}`}
-                onClick={() => setSelected(j)}>
-                <td>{j.score ?? ""}</td><td>{j.title}</td><td>{j.company}</td>
-                <td>{j.location}</td><td>{STATUS_LABEL[j.status]}</td>
-                <td>{j.deadline}</td><td>{j.application_date}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="tableWrap">
+          <table>
+            <thead><tr>
+              <th scope="col">Score</th><th scope="col">Job title</th><th scope="col">Company</th>
+              <th scope="col">Location</th><th scope="col">Status</th>
+              <th scope="col">Deadline</th><th scope="col">Applied</th>
+            </tr></thead>
+            <tbody>
+              {jobs.map((j) => (
+                <tr key={j.id} className={`row-${j.status} ${selected?.id === j.id ? "sel" : ""}`}
+                  tabIndex={0} aria-selected={selected?.id === j.id}
+                  onClick={() => setSelected(j)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setSelected(j);
+                    }
+                  }}>
+                  <td>{j.score ?? "—"}</td><td className="jobTitleCell">{j.title || "Untitled role"}</td>
+                  <td>{j.company || "—"}</td><td>{j.location || "—"}</td>
+                  <td><span className={`statusTag status-${j.status}`}>{STATUS_LABEL[j.status]}</span></td>
+                  <td>{j.deadline || "—"}</td><td>{j.application_date || "—"}</td>
+                </tr>
+              ))}
+              {jobs.length === 0 && (
+                <tr><td colSpan={7} className="emptyState">
+                  No jobs match these filters. Try changing your search or status filter.
+                </td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
 
         {selected && (
-          <aside>
-            <h2>{selected.title}</h2>
-            <p className="muted">{selected.company} · {selected.location}</p>
-            <div className="statusBtns">
+          <aside aria-label="Selected job details">
+            <div className="detailHeading">
+              <div><h2>{selected.title}</h2>
+                <p className="muted">{selected.company} · {selected.location}</p></div>
+              <button aria-label="Close job details" onClick={() => setSelected(null)}>×</button>
+            </div>
+            <div className="statusBtns" aria-label="Change job status">
               {(Object.keys(STATUS_LABEL) as Status[]).map((s) => (
                 <button key={s} disabled={selected.status === s}
                   onClick={() => setJobStatus(selected, s)}>{STATUS_LABEL[s]}</button>
@@ -171,7 +213,6 @@ export default function App() {
                   setSelected(null); reload();
                 }
               }}>Delete</button>
-              <button onClick={() => setSelected(null)}>Close</button>
             </div>
             {history.length > 0 && <>
               <h3>History</h3>
@@ -182,69 +223,80 @@ export default function App() {
       </div>
 
       {editing && (
-        <div className="modal"><div className="card">
-          <h2>{editing.id == null ? "Add job" : "Edit job"}</h2>
-          <div className="form">
-            {FIELDS.map(([f, label]) => (
-              <label key={f}>{label}
-                {f === "status" ? (
-                  <select value={editing.status}
-                    onChange={(e) => setEditing({ ...editing, status: e.target.value as Status })}>
-                    {(Object.keys(STATUS_LABEL) as Status[]).map((s) =>
-                      <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
-                  </select>
-                ) : f === "description" || f === "notes" || f === "why_matches"
-                    || f === "missing_requirements" || f === "process_status" ? (
-                  <textarea value={String(editing[f] ?? "")}
-                    onChange={(e) => setEditing({ ...editing, [f]: e.target.value })} />
-                ) : (
-                  <input type={f === "score" ? "number" : "text"}
-                    value={String(editing[f] ?? "")}
-                    onChange={(e) => setEditing({
-                      ...editing,
-                      [f]: f === "score"
-                        ? (e.target.value === "" ? null : Number(e.target.value))
-                        : e.target.value,
-                    })} />
-                )}
-              </label>
-            ))}
-          </div>
-          <div className="rowBtns">
-            <button className="primary" onClick={() => saveJob(editing)}>Save</button>
-            <button onClick={() => setEditing(null)}>Cancel</button>
-          </div>
-        </div></div>
+        <div className="modal" role="presentation" onMouseDown={(e) => {
+          if (e.target === e.currentTarget) setEditing(null);
+        }}>
+          <section className="card" role="dialog" aria-modal="true" aria-labelledby="job-form-title">
+            <h2 id="job-form-title">{editing.id == null ? "Add job" : "Edit job"}</h2>
+            <div className="form">
+              {FIELDS.map(([f, label]) => (
+                <label key={f}>{label}
+                  {f === "status" ? (
+                    <select value={editing.status}
+                      onChange={(e) => setEditing({ ...editing, status: e.target.value as Status })}>
+                      {(Object.keys(STATUS_LABEL) as Status[]).map((s) =>
+                        <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
+                    </select>
+                  ) : f === "description" || f === "notes" || f === "why_matches"
+                      || f === "missing_requirements" || f === "process_status" ? (
+                    <textarea value={String(editing[f] ?? "")}
+                      onChange={(e) => setEditing({ ...editing, [f]: e.target.value })} />
+                  ) : (
+                    <input type={f === "score" ? "number" : "text"}
+                      value={String(editing[f] ?? "")}
+                      onChange={(e) => setEditing({
+                        ...editing,
+                        [f]: f === "score"
+                          ? (e.target.value === "" ? null : Number(e.target.value))
+                          : e.target.value,
+                      })} />
+                  )}
+                </label>
+              ))}
+            </div>
+            <div className="rowBtns">
+              <button className="primary" onClick={() => saveJob(editing)}>Save</button>
+              <button onClick={() => setEditing(null)}>Cancel</button>
+            </div>
+          </section>
+        </div>
       )}
 
       {imp && (
-        <div className="modal"><div className="card wide">
-          <h2>Import — {imp.preview.sheet} ({imp.preview.total_rows} rows)</h2>
-          <p className="muted">Check the column mapping. Excel row colours become
-            statuses (green = applied, red = closed, blue = in process) unless a
-            Status column is mapped.</p>
-          <table>
-            <thead><tr><th>Spreadsheet column</th><th>Maps to</th><th>Example</th></tr></thead>
-            <tbody>
-              {imp.preview.headers.map((h, i) => (
-                <tr key={i}><td>{h || `(column ${i + 1})`}</td>
-                  <td><select value={imp.mapping[i]} onChange={(e) => {
-                    const m = [...imp.mapping]; m[i] = e.target.value;
-                    setImp({ ...imp, mapping: m });
-                  }}>
-                    <option value="">— ignore —</option>
-                    {FIELDS.map(([f, label]) => <option key={f} value={f}>{label}</option>)}
-                  </select></td>
-                  <td className="muted">{imp.preview.sample_rows[0]?.[i] ?? ""}</td></tr>
-              ))}
-            </tbody>
-          </table>
-          <div className="rowBtns">
-            <button className="primary" onClick={commitImport}>
-              Import {imp.preview.total_rows} rows</button>
-            <button onClick={() => setImp(null)}>Cancel</button>
-          </div>
-        </div></div>
+        <div className="modal" role="presentation" onMouseDown={(e) => {
+          if (e.target === e.currentTarget) setImp(null);
+        }}>
+          <section className="card wide" role="dialog" aria-modal="true" aria-labelledby="import-title">
+            <h2 id="import-title">Import — {imp.preview.sheet} ({imp.preview.total_rows} rows)</h2>
+            <p className="muted">Check the column mapping. Excel row colours become
+              statuses (green = applied, red = closed, blue = in process) unless a
+              Status column is mapped.</p>
+            <div className="tableWrap">
+              <table>
+                <thead><tr><th scope="col">Spreadsheet column</th><th scope="col">Maps to</th><th scope="col">Example</th></tr></thead>
+                <tbody>
+                  {imp.preview.headers.map((h, i) => (
+                    <tr key={i}><td>{h || `(column ${i + 1})`}</td>
+                      <td><select aria-label={`Map spreadsheet column ${h || i + 1}`}
+                        value={imp.mapping[i]} onChange={(e) => {
+                          const m = [...imp.mapping]; m[i] = e.target.value;
+                          setImp({ ...imp, mapping: m });
+                        }}>
+                        <option value="">— ignore —</option>
+                        {FIELDS.map(([f, label]) => <option key={f} value={f}>{label}</option>)}
+                      </select></td>
+                      <td className="muted">{imp.preview.sample_rows[0]?.[i] ?? ""}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="rowBtns">
+              <button className="primary" onClick={commitImport}>
+                Import {imp.preview.total_rows} rows</button>
+              <button onClick={() => setImp(null)}>Cancel</button>
+            </div>
+          </section>
+        </div>
       )}
     </main>
   );
