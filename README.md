@@ -7,7 +7,19 @@ to search, filter and update, without giving up their sheet.
 Your data stays on your machine in a local SQLite database. No account, no
 cloud, no tracking.
 
-<!-- Screenshots coming soon -->
+![Job Tracker with demo data](docs/images/job-tracker-demo.png)
+
+*Screenshot shows demo data (764 sample jobs), not real applications.*
+
+## Download
+
+Latest release: https://github.com/aboudeif/job-tracker/releases/latest
+
+Windows installer, macOS disk images (Apple Silicon and Intel), and Linux
+packages (.deb/.rpm/.AppImage) are attached to each release with a
+`SHA256SUMS` file. Binaries are unsigned, so Windows SmartScreen and macOS
+Gatekeeper will warn on first launch (Windows: "More info" -> "Run anyway";
+macOS: right-click -> Open).
 
 ## Features
 

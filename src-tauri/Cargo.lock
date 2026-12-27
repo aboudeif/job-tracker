@@ -1603,7 +1603,7 @@ dependencies = [
 
 [[package]]
 name = "job-tracker"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "job-tracker-core",
  "serde",
@@ -1614,7 +1614,7 @@ dependencies = [
 
 [[package]]
 name = "job-tracker-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "chrono",

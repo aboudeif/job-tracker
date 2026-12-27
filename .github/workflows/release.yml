@@ -61,7 +61,7 @@ jobs:
           tagName: ${{ github.ref_name }}
           releaseName: "Job Tracker ${{ github.ref_name }}"
           releaseBody: |
-            First release of Job Tracker — a free, open-source (MIT) desktop app for tracking job applications, built for people who keep their job search in a spreadsheet.
+            Job Tracker ${{ github.ref_name }} — a free, open-source (MIT) desktop app for tracking job applications, built for people who keep their job search in a spreadsheet.
 
             **Features**
             - Import Excel (.xlsx) and CSV with preview and automatic column mapping (remappable before import)
@@ -72,10 +72,26 @@ jobs:
             - Local SQLite database — no account, no cloud, no tracking
 
             **Known limits**
-            - First release: the GUI has not yet been tested on real Windows/macOS/Linux devices by the author; please report issues.
+            - The GUI has not yet been tested on real Windows/macOS/Linux devices by the author; please report issues.
             - Binaries are unsigned, so Windows SmartScreen and macOS Gatekeeper will warn on first launch (Windows: "More info" -> "Run anyway"; macOS: right-click -> Open).
 
             Downloads below: Windows installer (.msi/.exe), macOS disk images (.dmg, Apple Silicon and Intel), Linux packages (.deb/.AppImage).
           releaseDraft: false
           prerelease: false
           args: ${{ matrix.args }}
+
+  checksums:
+    name: SHA256SUMS
+    needs: release
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download release assets and upload checksums
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir assets && cd assets
+          gh release download "${{ github.ref_name }}" --repo "${{ github.repository }}"
+          sha256sum * > SHA256SUMS
+          gh release upload "${{ github.ref_name }}" SHA256SUMS --repo "${{ github.repository }}" --clobber
